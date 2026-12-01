@@ -1,0 +1,2004 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<!-- Aplicacao: Meu Salario Liquido | Autoria: De Florencio no github (https://github.com/devflorencio) -->
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Meu Salário Líquido" />
+  <meta name="application-name" content="Meu Salário Líquido" />
+  <meta name="author" content="De Florencio no github - https://github.com/devflorencio" />
+  <title>Meu Salário Líquido</title>
+  <script>
+    // Autoria: De Florencio no github (https://github.com/devflorencio) - Manifesto PWA leve
+    (function setupManifest() {
+      const manifest = {
+        name: "Meu Salário Líquido",
+        short_name: "Meu Salário Líquido",
+        description: "De Florencio no github — Controle de ponto, jornada de 42h semanais editável e folha CLT.",
+        start_url: ".",
+        display: "standalone",
+        background_color: "#0f172a",
+        theme_color: "#0f172a"
+      };
+      const link = document.createElement("link");
+      link.rel = "manifest";
+      link.href = "data:application/manifest+json;charset=utf-8," + encodeURIComponent(JSON.stringify(manifest));
+      document.head.appendChild(link);
+    })();
+  </script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    /* Estilos base - Meu Salario Liquido | De Florencio no github */
+    body {
+      font-family: 'Inter', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 1;
+    }
+
+    /* Estilos exclusivos para impressão / geração de PDF — De Florencio no github */
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .print-only {
+        display: block !important;
+      }
+      .print-container {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+        padding: 12px !important;
+        max-width: 100% !important;
+        margin-bottom: 12px !important;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 10.5px;
+      }
+      th, td {
+        border: 1px solid #cbd5e1;
+        padding: 5px 7px;
+        text-align: left;
+      }
+      th {
+        background-color: #f1f5f9 !important;
+        -webkit-print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body data-author="De Florencio no github" data-github="https://github.com/devflorencio" class="bg-slate-100 text-slate-800 min-h-screen flex flex-col pb-24">
+
+  <!-- Cabeçalho Superior (Oculto na impressão) | De Florencio no github -->
+  <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md no-print">
+    <div class="max-w-xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 shrink-0 rounded-xl bg-emerald-500 flex items-center justify-center text-slate-950 font-extrabold text-lg shadow-inner">
+          R$
+        </div>
+        <div class="truncate">
+          <h1 class="font-bold text-sm sm:text-base leading-tight tracking-tight truncate">Meu Salário Líquido</h1>
+          <p class="text-[11px] text-slate-400" id="headerClock">--:--:-- • 42h/sem</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <label for="globalMonthFilter" class="sr-only">Mês de Referência</label>
+        <input type="month" id="globalMonthFilter" onchange="onMonthChange()" class="bg-slate-800 text-white border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+      </div>
+    </div>
+  </header>
+
+  <!-- Notificação Flutuante (Toast) -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl border border-slate-700 transition-opacity duration-300 no-print text-center max-w-[90vw]">
+    Mensagem aqui
+  </div>
+
+  <!-- Modal de Confirmação Customizado -->
+  <div id="confirmModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200">
+      <h3 class="font-bold text-base text-slate-900 mb-1" id="modalTitle">Confirmar ação</h3>
+      <p class="text-sm text-slate-600 mb-5" id="modalMessage">Tem certeza que deseja continuar?</p>
+      <div class="flex gap-2 justify-end">
+        <button onclick="closeModal()" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200">
+          Cancelar
+        </button>
+        <button id="modalConfirmBtn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Conteúdo Principal — Meu Salário Líquido (De Florencio no github) -->
+  <main class="flex-1 max-w-xl w-full mx-auto p-4 space-y-4">
+
+    <!-- PAINEL SUPERIOR FIXO DE RESUMO SALARIAL E HORAS EXTRAS -->
+    <div class="bg-slate-900 text-white rounded-2xl p-4 shadow-md border border-slate-800 space-y-3 no-print">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2 gap-2">
+        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Resumo Mensal • Salários e Horas Extras</span>
+        <button onclick="switchTab('holerite')" class="text-[11px] font-semibold text-emerald-400 hover:underline shrink-0">
+          Ver Holerite CLT →
+        </button>
+      </div>
+
+      <!-- 4 Indicadores Principais: Salário Bruto, Salário Líquido (Desc. Legais), Total HE Acumulado, Líquido + HE (Desc. Impostos e Taxas) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <div class="bg-slate-800/75 rounded-xl p-3 border border-slate-700/70 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <span class="text-[11px] text-slate-300 font-medium block">Salário Bruto</span>
+            <span class="text-[10px] text-slate-400 block truncate" id="topGrossSub">Base + Adic. + HE + DSR</span>
+          </div>
+          <span class="text-base sm:text-lg font-extrabold text-white tracking-tight shrink-0" id="topGrossTotal">R$ 0,00</span>
+        </div>
+
+        <div class="bg-slate-800/75 rounded-xl p-3 border border-slate-700/70 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <span class="text-[11px] text-slate-300 font-medium block">Salário Líquido (Desc. Legais)</span>
+            <span class="text-[10px] text-slate-400 block truncate" id="topNetLegalSub">INSS + IRRF + Faltas</span>
+          </div>
+          <span class="text-base sm:text-lg font-extrabold text-sky-400 tracking-tight shrink-0" id="topNetLegalTotal">R$ 0,00</span>
+        </div>
+
+        <div class="bg-slate-800/75 rounded-xl p-3 border border-slate-700/70 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <span class="text-[11px] text-slate-300 font-medium block">Total Acumulado de HE</span>
+            <span class="text-[10px] text-slate-400 block truncate" id="topOvertimeHoursSub">00:00h (Seg-Sex / Sáb / Dom-Fer)</span>
+          </div>
+          <span class="text-base sm:text-lg font-extrabold text-amber-400 tracking-tight shrink-0" id="topOvertimeTotal">R$ 0,00</span>
+        </div>
+
+        <div class="bg-emerald-950/60 rounded-xl p-3 border border-emerald-700/60 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <span class="text-[11px] text-emerald-200 font-semibold block">Líquido + HE (Desc. Impostos e Taxas)</span>
+            <span class="text-[10px] text-emerald-300/80 block truncate" id="topNetPlusHeSub">Após INSS, IRRF, VT, VR/VA e taxas</span>
+          </div>
+          <span class="text-lg sm:text-xl font-extrabold text-emerald-400 tracking-tight shrink-0" id="topNetPlusHeTotal">R$ 0,00</span>
+        </div>
+      </div>
+
+      <!-- Detalhamento Rápido por Faixa de Dia (Seg-Sex / Sábado / Dom-Fer) e Saldo -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1 text-[11px]">
+        <div class="bg-slate-800/50 rounded-xl px-3 py-2 border border-slate-800 flex items-center justify-between gap-2">
+          <span class="text-slate-400">Seg a Sex HE:</span>
+          <strong class="text-amber-300 font-bold" id="topHeWeekday">00:00 • R$ 0,00</strong>
+        </div>
+        <div class="bg-slate-800/50 rounded-xl px-3 py-2 border border-slate-800 flex items-center justify-between gap-2">
+          <span class="text-slate-400">Sábado HE:</span>
+          <strong class="text-amber-300 font-bold" id="topHeSaturday">00:00 • R$ 0,00</strong>
+        </div>
+        <div class="bg-slate-800/50 rounded-xl px-3 py-2 border border-slate-800 flex items-center justify-between gap-2">
+          <span class="text-slate-400">Dom / Fer HE:</span>
+          <strong class="text-amber-300 font-bold" id="topHeSundayHoliday">00:00 • R$ 0,00</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== ABA 1: BATER PONTO ==================== -->
+    <section id="section-ponto" class="space-y-4 no-print">
+
+      <!-- Central de Check-in Facilitado (Data e Horário Automáticos + 4 Botões Dedicados) -->
+      <div class="bg-gradient-to-br from-emerald-600 to-teal-700 rounded-2xl p-4 text-white shadow-md space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-[11px] text-emerald-100 font-medium">Data e horário automáticos sempre ativos • toque no botão para check-in imediato</p>
+            <h2 class="text-base font-bold truncate" id="quickStatusText">Check-in Automático Pronto</h2>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="bg-white/20 px-2.5 py-1 rounded-lg text-xs font-semibold" id="todayDateLabel">Hoje</span>
+            <span class="bg-slate-950/35 px-2.5 py-1 rounded-lg text-xs font-mono font-bold" id="liveClockBadge">--:--</span>
+          </div>
+        </div>
+
+        <!-- 4 Botões Dedicados de Check-in: Entrada, Entrada Almoço, Retorno Almoço e Saída -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button type="button" onclick="quickCheckInSlot('entryInput', 'Entrada')" class="w-full py-2.5 px-3 bg-white text-emerald-950 hover:bg-emerald-50 active:scale-[0.99] transition-all rounded-xl font-extrabold text-xs shadow-sm flex items-center justify-between gap-2">
+            <span>1. Check-in Entrada</span>
+            <span id="btnSlotEntry" class="bg-emerald-100 text-emerald-950 px-2 py-0.5 rounded-md font-mono text-[11px]">--:--</span>
+          </button>
+
+          <button type="button" onclick="quickCheckInSlot('lunchStartInput', 'Entrada Almoço')" class="w-full py-2.5 px-3 bg-white/95 text-emerald-950 hover:bg-white active:scale-[0.99] transition-all rounded-xl font-extrabold text-xs shadow-sm flex items-center justify-between gap-2">
+            <span>2. Check-in Entrada Almoço</span>
+            <span id="btnSlotLunchStart" class="bg-emerald-100 text-emerald-950 px-2 py-0.5 rounded-md font-mono text-[11px]">--:--</span>
+          </button>
+
+          <button type="button" onclick="quickCheckInSlot('lunchEndInput', 'Retorno Almoço')" class="w-full py-2.5 px-3 bg-white/95 text-emerald-950 hover:bg-white active:scale-[0.99] transition-all rounded-xl font-extrabold text-xs shadow-sm flex items-center justify-between gap-2">
+            <span>3. Check-in Retorno Almoço</span>
+            <span id="btnSlotLunchEnd" class="bg-emerald-100 text-emerald-950 px-2 py-0.5 rounded-md font-mono text-[11px]">--:--</span>
+          </button>
+
+          <button type="button" onclick="quickCheckInSlot('exitInput', 'Saída')" class="w-full py-2.5 px-3 bg-slate-950/35 hover:bg-slate-950/50 text-white border border-white/25 active:scale-[0.99] transition-all rounded-xl font-extrabold text-xs shadow-sm flex items-center justify-between gap-2">
+            <span>4. Check-in Saída</span>
+            <span id="btnSlotExit" class="bg-white/15 text-white px-2 py-0.5 rounded-md font-mono text-[11px]">--:--</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Formulário Completo e Totalmente Editável de Lançamento Diário -->
+      <div class="bg-white rounded-2xl p-4 shadow-xs border border-slate-200 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2.5 gap-2">
+          <div>
+            <h3 class="font-bold text-sm text-slate-800">Registro / Edição do Dia</h3>
+            <p class="text-[11px] text-slate-500">Use o botão de check-in de cada etapa ou preencha a hora manualmente</p>
+          </div>
+          <button type="button" onclick="resetFormToDefaults()" class="text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded-lg shrink-0 transition-colors">
+            Limpar / Padrão
+          </button>
+        </div>
+
+        <form id="punchForm" onsubmit="saveRecord(event)" class="space-y-3.5">
+          <!-- Linha 1: Data e Tipo / Faixa de Dia -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="dateInput" class="text-xs font-semibold text-slate-600">Data (Automática)</label>
+                <button type="button" onclick="setTodayDate()" class="text-[10px] text-blue-600 font-bold hover:underline">Hoje</button>
+              </div>
+              <input type="date" id="dateInput" required onchange="onDateInputChange()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+
+            <div>
+              <label for="dayTypeInput" class="block text-xs font-semibold text-slate-600 mb-1">Faixa / Regra do Dia (HE)</label>
+              <select id="dayTypeInput" onchange="onDayTypeChange()" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <option value="weekday">Segunda a Sexta (HE Manual)</option>
+                <option value="saturday">Sábado (HE Manual)</option>
+                <option value="sunday_holiday">Domingos e Feriados (HE Manual)</option>
+                <option value="compensado">Folga / Compensação (Meta 00:00)</option>
+                <option value="falta_justificada">Falta Justificada / Atestado (Abonado)</option>
+                <option value="falta_injustificada">Falta Injustificada (Desconta dia)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Linha 2: 4 Etapas com Botão de Check-in Facilitado + Preenchimento Manual -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="bg-slate-50/80 p-2.5 rounded-xl border border-slate-200 space-y-1.5">
+              <div class="flex items-center justify-between gap-1">
+                <label for="entryInput" class="text-xs font-bold text-slate-700">1. Entrada</label>
+                <button type="button" onclick="fillAndSaveSlot('entryInput', 'Entrada')" class="text-[10px] font-bold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 px-2 py-0.5 rounded-md transition-colors">
+                  Check-in Agora
+                </button>
+              </div>
+              <input type="time" id="entryInput" oninput="updateLivePreview()" placeholder="HH:MM" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <span class="text-[10px] text-slate-400 block">Botão automático ou digite manualmente</span>
+            </div>
+
+            <div class="bg-slate-50/80 p-2.5 rounded-xl border border-slate-200 space-y-1.5">
+              <div class="flex items-center justify-between gap-1">
+                <label for="lunchStartInput" class="text-xs font-bold text-slate-700">2. Entrada Almoço</label>
+                <button type="button" onclick="fillAndSaveSlot('lunchStartInput', 'Entrada Almoço')" class="text-[10px] font-bold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 px-2 py-0.5 rounded-md transition-colors">
+                  Check-in Agora
+                </button>
+              </div>
+              <input type="time" id="lunchStartInput" oninput="onLunchStartInput()" placeholder="HH:MM" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <span class="text-[10px] text-slate-400 block">Botão automático ou digite manualmente</span>
+            </div>
+
+            <div class="bg-slate-50/80 p-2.5 rounded-xl border border-slate-200 space-y-1.5">
+              <div class="flex items-center justify-between gap-1">
+                <label for="lunchEndInput" class="text-xs font-bold text-slate-700">3. Retorno Almoço</label>
+                <button type="button" onclick="fillAndSaveSlot('lunchEndInput', 'Retorno Almoço')" class="text-[10px] font-bold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 px-2 py-0.5 rounded-md transition-colors">
+                  Check-in Agora
+                </button>
+              </div>
+              <input type="time" id="lunchEndInput" oninput="updateLivePreview()" placeholder="HH:MM" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <span class="text-[10px] text-slate-400 block">Botão automático ou digite manualmente</span>
+            </div>
+
+            <div class="bg-slate-50/80 p-2.5 rounded-xl border border-slate-200 space-y-1.5">
+              <div class="flex items-center justify-between gap-1">
+                <label for="exitInput" class="text-xs font-bold text-slate-700">4. Saída</label>
+                <button type="button" onclick="fillAndSaveSlot('exitInput', 'Saída')" class="text-[10px] font-bold bg-emerald-100 text-emerald-800 hover:bg-emerald-200 px-2 py-0.5 rounded-md transition-colors">
+                  Check-in Agora
+                </button>
+              </div>
+              <input type="time" id="exitInput" oninput="updateLivePreview()" placeholder="HH:MM" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <span class="text-[10px] text-slate-400 block">Botão automático ou digite manualmente</span>
+            </div>
+          </div>
+
+          <!-- Linha 3: Jornada Esperada daquele dia específico & Horas Noturnas -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <div>
+              <label for="dayExpectedInput" class="block text-[11px] font-semibold text-slate-600 mb-1">Meta Jornada do Dia</label>
+              <input type="time" id="dayExpectedInput" oninput="updateLivePreview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <span class="text-[10px] text-slate-400 block mt-0.5">Editável p/ este dia</span>
+            </div>
+
+            <div>
+              <label for="dayNightHoursInput" class="block text-[11px] font-semibold text-slate-600 mb-1">Horas Noturnas (22h-05h)</label>
+              <input type="time" id="dayNightHoursInput" value="00:00" oninput="updateLivePreview()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              <span class="text-[10px] text-slate-400 block mt-0.5">Opcional (adic. noturno)</span>
+            </div>
+          </div>
+
+          <!-- Observação do dia -->
+          <div>
+            <label for="dayNoteInput" class="block text-xs font-semibold text-slate-600 mb-1">Observação do Dia (Segunda a Sexta / Sábado / Domingos e Feriados)</label>
+            <input type="text" id="dayNoteInput" placeholder="Ex: Segunda a sexta, Sábado, Domingos e Feriados, plantão..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+
+          <!-- Prévia do Cálculo do Dia -->
+          <div class="bg-slate-100 rounded-xl p-3 border border-slate-200 grid grid-cols-3 gap-2 text-xs">
+            <div>
+              <span class="text-slate-500 block text-[11px]">Trabalhado</span>
+              <span class="font-extrabold text-slate-900 text-sm" id="previewWorked">00:00</span>
+            </div>
+            <div class="text-center">
+              <span class="text-slate-500 block text-[11px]">Saldo do Dia</span>
+              <span class="font-extrabold text-sm" id="previewBalance">00:00</span>
+            </div>
+            <div class="text-right">
+              <span class="text-slate-500 block text-[11px]">Extra Bruta Dia</span>
+              <span class="font-extrabold text-emerald-700 text-sm" id="previewExtraMoney">R$ 0,00</span>
+            </div>
+          </div>
+
+          <button type="submit" class="w-full py-3.5 px-4 bg-slate-900 hover:bg-slate-800 active:scale-[0.99] text-white font-bold text-sm rounded-xl shadow-sm transition-all">
+            Salvar Registro do Dia
+          </button>
+        </form>
+      </div>
+
+      <!-- Lista de Registros do Mês na Aba Ponto -->
+      <div class="bg-white rounded-2xl p-4 shadow-xs border border-slate-200 space-y-3">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2.5 gap-2">
+          <div>
+            <h3 class="font-bold text-sm text-slate-800">Registros do Mês</h3>
+            <p class="text-[11px] text-slate-500" id="pontoListSummary">0 dias lançados</p>
+          </div>
+          <button onclick="confirmClearMonth()" class="text-xs font-semibold text-rose-600 hover:text-rose-700 shrink-0">
+            Limpar mês
+          </button>
+        </div>
+
+        <div id="recordsCardList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== ABA 2: HOLERITE / LÍQUIDO ==================== -->
+    <section id="section-holerite" class="space-y-4 hidden">
+
+      <!-- Cabeçalho Exclusivo para Impressão / PDF -->
+      <div class="hidden print-only mb-3 border-b pb-3">
+        <div class="flex justify-between items-center gap-2">
+          <div>
+            <h1 class="text-lg font-bold">Meu Salário Líquido — Demonstrativo de Pagamento e Ponto</h1>
+            <p class="text-xs text-slate-600" id="printWorkerInfo">Jornada: 42h semanais (210h/mês) • De Florencio no github</p>
+          </div>
+          <p class="text-xs text-slate-600 text-right" id="printGeneratedAt">Gerado em --/--/----</p>
+        </div>
+      </div>
+
+      <!-- Botões de Exportação -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 no-print">
+        <button onclick="exportCSV()" class="py-3 px-3 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-xs rounded-xl shadow-xs flex items-center justify-center gap-1.5">
+          <span>📊 Exportar Excel (CSV)</span>
+        </button>
+        <button onclick="exportPDF()" class="py-3 px-3 bg-slate-800 hover:bg-slate-900 active:scale-[0.99] text-white font-bold text-xs rounded-xl shadow-xs flex items-center justify-center gap-1.5">
+          <span>📄 Imprimir / Salvar PDF</span>
+        </button>
+      </div>
+
+      <!-- Card Principal Estilo Holerite Profissional CLT -->
+      <div class="bg-white rounded-2xl shadow-xs border border-slate-200 overflow-hidden print-container">
+        <!-- Topo do Holerite -->
+        <div class="bg-slate-900 text-white p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5">
+          <div>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-400 block">Demonstrativo Mensal CLT</span>
+            <h2 class="text-base font-bold" id="holeriteMonthTitle">Referência: ----/--</h2>
+          </div>
+          <div class="sm:text-right text-[11px] text-slate-300">
+            <span class="block" id="holeriteJourneyInfo">42h/sem • Div. 210h</span>
+            <span class="block" id="holeriteHourlyRateInfo">Hora Normal: R$ 0,00</span>
+          </div>
+        </div>
+
+        <!-- Tabela de Eventos (Proventos e Descontos) -->
+        <div class="p-4 space-y-4">
+
+          <!-- PROVENTOS -->
+          <div>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-emerald-700 border-b border-emerald-100 pb-1.5 mb-2 flex justify-between">
+              <span>Proventos (Vencimentos)</span>
+              <span>Valor (R$)</span>
+            </h3>
+            <div id="holeriteEarningsList" class="space-y-2 text-xs"></div>
+          </div>
+
+          <!-- DESCONTOS -->
+          <div>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-rose-700 border-b border-rose-100 pb-1.5 mb-2 flex justify-between">
+              <span>Descontos e Impostos</span>
+              <span>Valor (R$)</span>
+            </h3>
+            <div id="holeriteDeductionsList" class="space-y-2 text-xs"></div>
+          </div>
+
+          <!-- TOTAIS DO HOLERITE -->
+          <div class="border-t-2 border-slate-200 pt-3 space-y-2">
+            <div class="flex justify-between text-xs font-semibold text-slate-600">
+              <span>Total Bruto</span>
+              <span id="holeriteGrossTotal">R$ 0,00</span>
+            </div>
+            <div class="flex justify-between text-xs font-semibold text-slate-700">
+              <span>Salário Líquido (Desc. Legais)</span>
+              <span id="holeriteNetLegalTotal">R$ 0,00</span>
+            </div>
+            <div class="flex justify-between text-xs font-semibold text-rose-600">
+              <span>Total de Descontos (Legais + Benefícios/Taxas)</span>
+              <span id="holeriteDeductionsTotal">- R$ 0,00</span>
+            </div>
+            <div class="flex justify-between text-xs font-semibold text-emerald-700">
+              <span>Total Acumulado de Horas Extras (+ DSR)</span>
+              <span id="holeriteOvertimeAccumulated">R$ 0,00</span>
+            </div>
+            <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-1.5 bg-emerald-50 border border-emerald-200 rounded-xl p-3 mt-2">
+              <div>
+                <span class="text-xs font-bold text-emerald-950 block">SALÁRIO LÍQUIDO + HE (DESC. IMPOSTOS E TAXAS)</span>
+                <span class="text-[10px] text-emerald-700" id="holeriteFgtsNote">Líquido s/ HE: R$ 0,00 • FGTS (8%): R$ 0,00</span>
+              </div>
+              <span class="text-xl font-extrabold text-emerald-700" id="holeriteNetPlusHE">R$ 0,00</span>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Espelho de Ponto no Relatório / Impressão -->
+      <div class="bg-white rounded-2xl p-4 shadow-xs border border-slate-200 print-container">
+        <h3 class="font-bold text-sm text-slate-800 mb-2">Espelho de Apontamentos do Mês</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700">
+                <th class="p-2 text-left rounded-tl-lg">Data</th>
+                <th class="p-2 text-left">Marcações</th>
+                <th class="p-2 text-right">Trab.</th>
+                <th class="p-2 text-right">Meta</th>
+                <th class="p-2 text-right rounded-tr-lg">Saldo</th>
+              </tr>
+            </thead>
+            <tbody id="holeriteTimesheetBody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ABA 3: CONFIGURAÇÕES ==================== -->
+    <section id="section-config" class="space-y-4 hidden no-print">
+
+      <!-- 1. Jornada Semanal Padrão (42h/sem editável) -->
+      <div class="bg-white rounded-2xl p-4 shadow-xs border border-slate-200 space-y-3.5">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2 gap-2">
+          <div>
+            <h2 class="font-bold text-sm text-slate-800">1. Jornada de Trabalho (Padrão 42h Semanais)</h2>
+            <p class="text-[11px] text-slate-500">Todos os campos podem ser alterados livremente</p>
+          </div>
+          <span class="text-[11px] font-bold bg-blue-50 text-blue-700 px-2.5 py-1 rounded-lg shrink-0">Editável</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="cfgWeeklyHours" class="block text-xs font-semibold text-slate-600 mb-1">Carga Semanal (horas)</label>
+            <input type="number" step="0.5" min="1" max="80" id="cfgWeeklyHours" oninput="onWeeklyConfigInput(); renderAll();" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <span class="text-[10px] text-slate-400">Padrão: 42h/semana</span>
+          </div>
+
+          <div>
+            <label for="cfgWorkDaysPerWeek" class="block text-xs font-semibold text-slate-600 mb-1">Dias na Semana</label>
+            <input type="number" step="0.5" min="1" max="7" id="cfgWorkDaysPerWeek" oninput="onWeeklyConfigInput(); renderAll();" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <span class="text-[10px] text-slate-400">Ex: 5 (8h24m/dia) ou 6 (7h/dia)</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="cfgDailyHours" class="block text-xs font-semibold text-slate-600 mb-1">Meta Diária Padrão (HH:MM)</label>
+            <input type="time" id="cfgDailyHours" oninput="renderAll();" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <span class="text-[10px] text-slate-400">42h / 5 dias = 08:24</span>
+          </div>
+
+          <div>
+            <label for="cfgMonthlyDivisor" class="block text-xs font-semibold text-slate-600 mb-1">Divisor Mensal (horas)</label>
+            <input type="number" step="1" min="1" max="400" id="cfgMonthlyDivisor" oninput="renderAll();" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <span class="text-[10px] text-slate-400">Padrão: 210h (42h × 5 sem)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Salário Base, Percentuais e Valores Manuais de Hora Extra por Faixa -->
+      <div class="bg-white rounded-2xl p-4 shadow-xs border border-slate-200 space-y-3.5">
+        <div class="border-b border-slate-100 pb-2">
+          <h2 class="font-bold text-sm text-slate-800">2. Salário Base, Percentuais e Valor Manual de Hora Extra</h2>
+          <p class="text-[11px] text-slate-500">Preencha manualmente os percentuais e o valor de hora extra para Segunda a Sexta, Sábado e Domingos e Feriados</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="cfgBaseSalary" class="block text-xs font-semibold text-slate-600 mb-1">Salário Base Mensal (R$)</label>
+            <input type="number" step="0.01" min="0" id="cfgBaseSalary" oninput="renderAll();" placeholder="Ex: 3200.00" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+
+          <div>
+            <label for="cfgNightShiftPct" class="block text-xs font-semibold text-slate-600 mb-1">Adicional Noturno (%)</label>
+            <input type="number" step="0.01" min="0" id="cfgNightShiftPct" oninput="renderAll();" class="w-full px-3 py-2.5 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+        </div>
+
+        <!-- Faixa 1: Segunda a Sexta -->
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="cfgWeekdayNote" class="text-xs font-bold text-slate-800">Observação / Regra: Segunda a Sexta</label>
+            <span class="text-[10px] font-semibold text-slate-500" id="calcPreviewWeekday">Sugerido: R$ 0,00/h</span>
+          </div>
+          <input type="text" id="cfgWeekdayNote" oninput="renderAll();" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="cfgWeekdayPct" class="block text-[11px] font-semibold text-slate-600 mb-1">Percentual HE Seg-Sex (%)</label>
+              <input type="number" step="0.01" min="0" id="cfgWeekdayPct" oninput="syncSuggestedRate('weekday'); renderAll();" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label for="cfgWeekdayHourlyValue" class="block text-[11px] font-semibold text-slate-600 mb-1">Valor da Hora Extra Seg-Sex (R$/h)</label>
+              <input type="number" step="0.01" min="0" id="cfgWeekdayHourlyValue" oninput="renderAll();" class="w-full px-3 py-2 rounded-xl border border-emerald-300 bg-white text-sm font-bold text-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Faixa 2: Sábado -->
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="cfgSaturdayNote" class="text-xs font-bold text-slate-800">Observação / Regra: Sábado</label>
+            <span class="text-[10px] font-semibold text-slate-500" id="calcPreviewSaturday">Sugerido: R$ 0,00/h</span>
+          </div>
+          <input type="text" id="cfgSaturdayNote" oninput="renderAll();" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="cfgSaturdayPct" class="block text-[11px] font-semibold text-slate-600 mb-1">Percentual HE Sábado (%)</label>
+              <input type="number" step="0.01" min="0" id="cfgSaturdayPct" oninput="syncSuggestedRate('saturday'); renderAll();" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label for="cfgSaturdayHourlyValue" class="block text-[11px] font-semibold text-slate-600 mb-1">Valor da Hora Extra Sábado (R$/h)</label>
+              <input type="number" step="0.01" min="0" id="cfgSaturdayHourlyValue" oninput="renderAll();" class="w-full px-3 py-2 rounded-xl border border-emerald-300 bg-white text-sm font-bold text-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Faixa 3: Domingos e Feriados -->
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="cfgSundayHolidayNote" class="text-xs font-bold text-slate-800">Observação / Regra: Domingos e Feriados</label>
+            <span class="text-[10px] font-semibold text-slate-500" id="calcPreviewSundayHoliday">Sugerido: R$ 0,00/h</span>
+          </div>
+          <input type="text" id="cfgSundayHolidayNote" oninput="renderAll();" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="cfgSundayHolidayPct" class="block text-[11px] font-semibold text-slate-600 mb-1">Percentual HE Domingos e Feriados (%)</label>
+              <input type="number" step="0.01" min="0" id="cfgSundayHolidayPct" oninput="syncSuggestedRate('sunday_holiday'); renderAll();" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label for="cfgSundayHolidayHourlyValue" class="block text-[11px] font-semibold text-slate-600 mb-1">Valor da Hora Extra Dom/Fer (R$/h)</label>
+              <input type="number" step="0.01" min="0" id="cfgSundayHolidayHourlyValue" oninput="renderAll();" class="w-full px-3 py-2 rounded-xl border border-emerald-300 bg-white text-sm font-bold text-emerald-900 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end">
+          <button type="button" onclick="applyAllSuggestedRates()" class="text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-3 py-2 rounded-xl transition-colors">
+            Preencher Valores R$/h pelos Percentuais
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="cfgDangerPct" class="block text-xs font-semibold text-slate-600 mb-1">Periculosidade (%)</label>
+            <input type="number" step="0.01" min="0" max="100" id="cfgDangerPct" oninput="renderAll();" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold" />
+            <span class="text-[10px] text-slate-400">Ex: 30% sobre salário base</span>
+          </div>
+          <div>
+            <label for="cfgUnhealthyAmount" class="block text-xs font-semibold text-slate-600 mb-1">Insalubridade (R$)</label>
+            <input type="number" step="0.01" min="0" id="cfgUnhealthyAmount" oninput="renderAll();" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="cfgWorkDaysMonth" class="block text-xs font-semibold text-slate-600 mb-1">Dias Úteis no Mês (DSR)</label>
+            <input type="number" step="1" min="1" max="31" id="cfgWorkDaysMonth" oninput="renderAll();" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold" />
+          </div>
+          <div>
+            <label for="cfgSundaysHolidays" class="block text-xs font-semibold text-slate-600 mb-1">Domingos/Feriados (DSR)</label>
+            <input type="number" step="1" min="0" max="15" id="cfgSundaysHolidays" oninput="renderAll();" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Benefícios, Dependentes, Impostos e Descontos / Taxas -->
+      <div class="bg-white rounded-2xl p-4 shadow-xs border border-slate-200 space-y-3.5">
+        <div class="border-b border-slate-100 pb-2">
+          <h2 class="font-bold text-sm text-slate-800">3. Benefícios, Dependentes, Impostos e Taxas</h2>
+          <p class="text-[11px] text-slate-500">Vale-transporte, VR/VA, plano de saúde, dependentes, pensão e descontos/taxas extras</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="cfgVtSpend" class="block text-xs font-semibold text-slate-600 mb-1">Gasto Mensal VT (R$)</label>
+            <input type="number" step="0.01" min="0" id="cfgVtSpend" oninput="renderAll();" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold" />
+            <span class="text-[10px] text-slate-400">Desconta até 6% do salário base</span>
+          </div>
+          <div>
+            <label for="cfgHealthPlan" class="block text-xs font-semibold text-slate-600 mb-1">Plano de Saúde / Odonto (R$)</label>
+            <input type="number" step="0.01" min="0" id="cfgHealthPlan" oninput="renderAll();" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="cfgVrVa" class="block text-xs font-semibold text-slate-600 mb-1">VR / VA Mensal (R$)</label>
+            <input type="number" step="0.01" min="0" id="cfgVrVa" oninput="renderAll();" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold" />
+          </div>
+          <div>
+            <label for="cfgVrVaDiscount" class="block text-xs font-semibold text-slate-600 mb-1">Desconto VR / VA (R$)</label>
+            <input type="number" step="0.01" min="0" id="cfgVrVaDiscount" oninput="renderAll();" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold" />
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2.5 bg-slate-50 p-3 rounded-xl border border-slate-200 cursor-pointer">
+          <input type="checkbox" id="cfgVrVaInSalary" onchange="renderAll();" class="w-4 h-4 accent-emerald-600 rounded" />
+          <span class="text-xs font-semibold text-slate-700">Somar VR/VA no líquido recebido em dinheiro/conta</span>
+        </label>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="cfgDependents" class="block text-xs font-semibold text-slate-600 mb-1">Dependentes (IRRF)</label>
+            <input type="number" step="1" min="0" id="cfgDependents" oninput="renderAll();" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold" />
+            <span class="text-[10px] text-slate-400">R$ 189,59 por dependente</span>
+          </div>
+          <div>
+            <label for="cfgOtherEarnings" class="block text-xs font-semibold text-slate-600 mb-1">Outros Proventos (R$)</label>
+            <input type="number" step="0.01" min="0" id="cfgOtherEarnings" oninput="renderAll();" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="cfgAlimony" class="block text-xs font-semibold text-slate-600 mb-1">Pensão Alimentícia (R$)</label>
+            <input type="number" step="0.01" min="0" id="cfgAlimony" oninput="renderAll();" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold" />
+          </div>
+          <div>
+            <label for="cfgOtherDeductions" class="block text-xs font-semibold text-slate-600 mb-1">Outros Descontos / Taxas (R$)</label>
+            <input type="number" step="0.01" min="0" id="cfgOtherDeductions" oninput="renderAll();" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold" />
+          </div>
+        </div>
+
+        <div>
+          <label for="cfgSimplifiedDiscount" class="block text-xs font-semibold text-slate-600 mb-1">Desconto Simplificado Mensal IRRF (R$)</label>
+          <input type="number" step="0.01" min="0" id="cfgSimplifiedDiscount" oninput="renderAll();" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-slate-50 text-sm font-bold" />
+          <span class="text-[10px] text-slate-400">Aplicado automaticamente quando maior que as deduções legais (INSS + dependentes + pensão)</span>
+        </div>
+      </div>
+
+      <!-- Botões Salvar / Restaurar Configurações -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button type="button" onclick="resetDefaultConfig()" class="py-3 px-3 bg-white border border-slate-300 text-slate-700 hover:bg-slate-50 font-bold text-xs rounded-xl">
+          Restaurar Padrão 42h
+        </button>
+        <button type="button" onclick="saveConfig()" class="py-3 px-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-xs">
+          Salvar Configurações
+        </button>
+      </div>
+
+      <!-- 4. Backup e Restauração de Dados -->
+      <div class="bg-white rounded-2xl p-4 shadow-xs border border-slate-200 space-y-3">
+        <div class="border-b border-slate-100 pb-2">
+          <h2 class="font-bold text-sm text-slate-800">4. Backup e Dados Locais</h2>
+          <p class="text-[11px] text-slate-500">Seus dados ficam salvos no navegador deste dispositivo</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button type="button" onclick="exportBackupJSON()" class="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl">
+            Exportar Backup (.json)
+          </button>
+          <label class="py-2.5 px-3 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl text-center cursor-pointer">
+            Importar Backup (.json)
+            <input type="file" accept=".json,application/json" onchange="importBackupJSON(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Rodapé com Autoria Obrigatória | De Florencio no github -->
+  <footer class="bg-white border-t border-slate-200 py-3 px-4 text-center text-xs text-slate-500 mt-auto no-print">
+    <div class="max-w-xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-1.5">
+      <span><strong>Meu Salário Líquido</strong> — Criado por <strong>De Florencio no github</strong></span>
+      <a href="https://github.com/devflorencio" target="_blank" rel="noopener noreferrer" class="text-emerald-700 font-semibold hover:underline">
+        github.com/devflorencio
+      </a>
+    </div>
+  </footer>
+
+  <!-- Barra de Navegação Inferior Fixa (3 Abas) -->
+  <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 shadow-lg z-30 no-print">
+    <div class="max-w-xl mx-auto grid grid-cols-3">
+      <button id="nav-ponto" onclick="switchTab('ponto')" class="py-2.5 flex flex-col items-center justify-center gap-0.5 text-emerald-700 font-bold text-[11px] border-t-2 border-emerald-600 bg-emerald-50/40">
+        <span class="text-base leading-none">🕒</span>
+        <span>Ponto</span>
+      </button>
+      <button id="nav-holerite" onclick="switchTab('holerite')" class="py-2.5 flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:text-slate-800 font-semibold text-[11px] border-t-2 border-transparent">
+        <span class="text-base leading-none">📄</span>
+        <span>Líquido</span>
+      </button>
+      <button id="nav-config" onclick="switchTab('config')" class="py-2.5 flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:text-slate-800 font-semibold text-[11px] border-t-2 border-transparent">
+        <span class="text-base leading-none">⚙️</span>
+        <span>Config</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    /* =========================================================================
+       Meu Salário Líquido — Lógica de Ponto, Jornada 42h Editável e Folha CLT
+       Autoria: De Florencio no github (https://github.com/devflorencio)
+       ========================================================================= */
+
+    const STORAGE_KEY_RECORDS = "meu_salario_liquido_records_v3";
+    const STORAGE_KEY_CONFIG = "meu_salario_liquido_config_v3";
+
+    const DEFAULT_CONFIG = {
+      weeklyHours: 42,
+      workDaysPerWeek: 5,
+      dailyHours: "08:24",
+      monthlyDivisor: 210,
+      baseSalary: 3200.00,
+      weekdayNote: "Segunda a Sexta",
+      weekdayPct: 50,
+      weekdayHourlyValue: Number(((3200 / 210) * 1.5).toFixed(2)),
+      saturdayNote: "Sábado",
+      saturdayPct: 50,
+      saturdayHourlyValue: Number(((3200 / 210) * 1.5).toFixed(2)),
+      sundayHolidayNote: "Domingos e Feriados",
+      sundayHolidayPct: 100,
+      sundayHolidayHourlyValue: Number(((3200 / 210) * 2.0).toFixed(2)),
+      nightShiftPct: 20,
+      dangerPct: 0,
+      unhealthyAmount: 0,
+      workDaysMonth: 22,
+      sundaysHolidays: 4,
+      vtSpend: 0,
+      healthPlan: 0,
+      vrVa: 0,
+      vrVaDiscount: 0,
+      vrVaInSalary: false,
+      dependents: 0,
+      otherEarnings: 0,
+      alimony: 0,
+      otherDeductions: 0,
+      simplifiedDiscount: 564.80
+    };
+
+    let config = loadConfig();
+    let records = loadRecords();
+    let currentMonth = getCurrentYearMonth();
+    let modalCallback = null;
+
+    function getCurrentYearMonth() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+    }
+
+    function getCurrentHHMM() {
+      const now = new Date();
+      return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+    }
+
+    function detectDayTypeFromDate(dateStr) {
+      if (!dateStr || !dateStr.includes("-")) return "weekday";
+      const [y, m, d] = dateStr.split("-").map(Number);
+      const dt = new Date(y, (m || 1) - 1, d || 1);
+      const dow = dt.getDay();
+      if (dow === 0) return "sunday_holiday";
+      if (dow === 6) return "saturday";
+      return "weekday";
+    }
+
+    function getDefaultNoteForDayType(dayType) {
+      if (dayType === "saturday") return config.saturdayNote || "Sábado";
+      if (dayType === "sunday_holiday") return config.sundayHolidayNote || "Domingos e Feriados";
+      if (dayType === "compensado") return "Folga / Compensação";
+      if (dayType === "falta_justificada") return "Falta Justificada / Atestado";
+      if (dayType === "falta_injustificada") return "Falta Injustificada";
+      return config.weekdayNote || "Segunda a Sexta";
+    }
+
+    function normalizeLegacyDayType(dt) {
+      if (dt === "normal") return "weekday";
+      if (dt === "holiday") return "sunday_holiday";
+      return dt || "weekday";
+    }
+
+    function loadConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_CONFIG);
+        if (!raw) return { ...DEFAULT_CONFIG };
+        const parsed = JSON.parse(raw);
+        const base = Number(parsed.baseSalary ?? DEFAULT_CONFIG.baseSalary) || 0;
+        const div = Math.max(1, Number(parsed.monthlyDivisor ?? DEFAULT_CONFIG.monthlyDivisor) || 210);
+        const hr = base / div;
+        const wPct = Number(parsed.weekdayPct ?? parsed.overtime50 ?? DEFAULT_CONFIG.weekdayPct) || 0;
+        const sPct = Number(parsed.saturdayPct ?? parsed.overtime50 ?? DEFAULT_CONFIG.saturdayPct) || 0;
+        const dhPct = Number(parsed.sundayHolidayPct ?? parsed.overtime100 ?? DEFAULT_CONFIG.sundayHolidayPct) || 0;
+
+        return {
+          ...DEFAULT_CONFIG,
+          ...parsed,
+          weekdayPct: wPct,
+          saturdayPct: sPct,
+          sundayHolidayPct: dhPct,
+          weekdayHourlyValue: parsed.weekdayHourlyValue !== undefined ? Number(parsed.weekdayHourlyValue) || 0 : Number((hr * (1 + wPct / 100)).toFixed(2)),
+          saturdayHourlyValue: parsed.saturdayHourlyValue !== undefined ? Number(parsed.saturdayHourlyValue) || 0 : Number((hr * (1 + sPct / 100)).toFixed(2)),
+          sundayHolidayHourlyValue: parsed.sundayHolidayHourlyValue !== undefined ? Number(parsed.sundayHolidayHourlyValue) || 0 : Number((hr * (1 + dhPct / 100)).toFixed(2))
+        };
+      } catch {
+        return { ...DEFAULT_CONFIG };
+      }
+    }
+
+    function saveConfigData() {
+      localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(config));
+    }
+
+    function loadRecords() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_RECORDS);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed.map(r => ({ ...r, dayType: normalizeLegacyDayType(r.dayType) })) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveRecordsData() {
+      localStorage.setItem(STORAGE_KEY_RECORDS, JSON.stringify(records));
+    }
+
+    function showToast(msg, type = "info") {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.className = "fixed top-16 left-1/2 -translate-x-1/2 z-50 text-white text-xs font-semibold px-4 py-3 rounded-xl shadow-xl border transition-opacity duration-300 no-print text-center max-w-[90vw] " +
+        (type === "error" ? "bg-rose-900 border-rose-700" : type === "success" ? "bg-emerald-900 border-emerald-700" : "bg-slate-900 border-slate-700");
+      toast.classList.remove("hidden");
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        toast.classList.add("hidden");
+      }, 2800);
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById("modalTitle").textContent = title;
+      document.getElementById("modalMessage").textContent = message;
+      modalCallback = onConfirm;
+      const modal = document.getElementById("confirmModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeModal() {
+      const modal = document.getElementById("confirmModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+      modalCallback = null;
+    }
+
+    document.getElementById("modalConfirmBtn").addEventListener("click", () => {
+      const cb = modalCallback;
+      closeModal();
+      if (typeof cb === "function") cb();
+    });
+
+    function switchTab(tab) {
+      ["ponto", "holerite", "config"].forEach(name => {
+        document.getElementById(`section-${name}`).classList.toggle("hidden", name !== tab);
+        const navBtn = document.getElementById(`nav-${name}`);
+        if (name === tab) {
+          navBtn.className = "py-2.5 flex flex-col items-center justify-center gap-0.5 text-emerald-700 font-bold text-[11px] border-t-2 border-emerald-600 bg-emerald-50/40";
+        } else {
+          navBtn.className = "py-2.5 flex flex-col items-center justify-center gap-0.5 text-slate-500 hover:text-slate-800 font-semibold text-[11px] border-t-2 border-transparent";
+        }
+      });
+
+      if (tab === "config") loadConfigToForm();
+      if (tab === "holerite") renderHolerite();
+      if (tab === "ponto") renderAll();
+    }
+
+    function formatBRL(value) {
+      const num = Number(value) || 0;
+      return num.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    }
+
+    function hhmmToMinutes(hhmm) {
+      if (!hhmm || typeof hhmm !== "string" || !hhmm.includes(":")) return null;
+      const [h, m] = hhmm.split(":").map(Number);
+      if (Number.isNaN(h) || Number.isNaN(m)) return null;
+      return h * 60 + m;
+    }
+
+    function minutesToHHMM(totalMinutes, allowSign = false) {
+      const sign = totalMinutes < 0 ? "-" : (allowSign && totalMinutes > 0 ? "+" : "");
+      const abs = Math.abs(Math.round(Number(totalMinutes) || 0));
+      const h = Math.floor(abs / 60);
+      const m = abs % 60;
+      return `${sign}${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+    }
+
+    function decimalHoursToHHMM(hoursDecimal, allowSign = false) {
+      return minutesToHHMM(Math.round((Number(hoursDecimal) || 0) * 60), allowSign);
+    }
+
+    function readLiveConfigFromInputs() {
+      const weeklyHours = Number(document.getElementById("cfgWeeklyHours")?.value ?? config.weeklyHours) || 42;
+      const workDaysPerWeek = Math.max(1, Number(document.getElementById("cfgWorkDaysPerWeek")?.value ?? config.workDaysPerWeek) || 5);
+      const dailyHours = document.getElementById("cfgDailyHours")?.value || config.dailyHours || "08:24";
+      const monthlyDivisor = Math.max(1, Number(document.getElementById("cfgMonthlyDivisor")?.value ?? config.monthlyDivisor) || 210);
+      const baseSalary = Number(document.getElementById("cfgBaseSalary")?.value ?? config.baseSalary) || 0;
+      const weekdayNote = document.getElementById("cfgWeekdayNote")?.value ?? config.weekdayNote ?? "Segunda a Sexta";
+      const weekdayPct = Number(document.getElementById("cfgWeekdayPct")?.value ?? config.weekdayPct) || 0;
+      const weekdayHourlyValue = Number(document.getElementById("cfgWeekdayHourlyValue")?.value ?? config.weekdayHourlyValue) || 0;
+      const saturdayNote = document.getElementById("cfgSaturdayNote")?.value ?? config.saturdayNote ?? "Sábado";
+      const saturdayPct = Number(document.getElementById("cfgSaturdayPct")?.value ?? config.saturdayPct) || 0;
+      const saturdayHourlyValue = Number(document.getElementById("cfgSaturdayHourlyValue")?.value ?? config.saturdayHourlyValue) || 0;
+      const sundayHolidayNote = document.getElementById("cfgSundayHolidayNote")?.value ?? config.sundayHolidayNote ?? "Domingos e Feriados";
+      const sundayHolidayPct = Number(document.getElementById("cfgSundayHolidayPct")?.value ?? config.sundayHolidayPct) || 0;
+      const sundayHolidayHourlyValue = Number(document.getElementById("cfgSundayHolidayHourlyValue")?.value ?? config.sundayHolidayHourlyValue) || 0;
+      const nightShiftPct = Number(document.getElementById("cfgNightShiftPct")?.value ?? config.nightShiftPct) || 0;
+      const dangerPct = Number(document.getElementById("cfgDangerPct")?.value ?? config.dangerPct) || 0;
+      const unhealthyAmount = Number(document.getElementById("cfgUnhealthyAmount")?.value ?? config.unhealthyAmount) || 0;
+      const workDaysMonth = Math.max(1, Number(document.getElementById("cfgWorkDaysMonth")?.value ?? config.workDaysMonth) || 22);
+      const sundaysHolidays = Math.max(0, Number(document.getElementById("cfgSundaysHolidays")?.value ?? config.sundaysHolidays) || 0);
+      const vtSpend = Math.max(0, Number(document.getElementById("cfgVtSpend")?.value ?? config.vtSpend) || 0);
+      const healthPlan = Math.max(0, Number(document.getElementById("cfgHealthPlan")?.value ?? config.healthPlan) || 0);
+      const vrVa = Math.max(0, Number(document.getElementById("cfgVrVa")?.value ?? config.vrVa) || 0);
+      const vrVaDiscount = Math.max(0, Number(document.getElementById("cfgVrVaDiscount")?.value ?? config.vrVaDiscount) || 0);
+      const vrVaInSalary = Boolean(document.getElementById("cfgVrVaInSalary")?.checked ?? config.vrVaInSalary);
+      const dependents = Math.max(0, Number(document.getElementById("cfgDependents")?.value ?? config.dependents) || 0);
+      const otherEarnings = Number(document.getElementById("cfgOtherEarnings")?.value ?? config.otherEarnings) || 0;
+      const alimony = Math.max(0, Number(document.getElementById("cfgAlimony")?.value ?? config.alimony) || 0);
+      const otherDeductions = Math.max(0, Number(document.getElementById("cfgOtherDeductions")?.value ?? config.otherDeductions) || 0);
+      const simplifiedDiscount = Math.max(0, Number(document.getElementById("cfgSimplifiedDiscount")?.value ?? config.simplifiedDiscount) || 0);
+
+      return {
+        weeklyHours,
+        workDaysPerWeek,
+        dailyHours,
+        monthlyDivisor,
+        baseSalary,
+        weekdayNote,
+        weekdayPct,
+        weekdayHourlyValue,
+        saturdayNote,
+        saturdayPct,
+        saturdayHourlyValue,
+        sundayHolidayNote,
+        sundayHolidayPct,
+        sundayHolidayHourlyValue,
+        nightShiftPct,
+        dangerPct,
+        unhealthyAmount,
+        workDaysMonth,
+        sundaysHolidays,
+        vtSpend,
+        healthPlan,
+        vrVa,
+        vrVaDiscount,
+        vrVaInSalary,
+        dependents,
+        otherEarnings,
+        alimony,
+        otherDeductions,
+        simplifiedDiscount
+      };
+    }
+
+    function getSuggestedHourlyRate(pct, activeCfg = null) {
+      const cfg = activeCfg || readLiveConfigFromInputs();
+      const div = Math.max(1, Number(cfg.monthlyDivisor) || 210);
+      const hr = (Number(cfg.baseSalary) || 0) / div;
+      return Number((hr * (1 + (Number(pct) || 0) / 100)).toFixed(2));
+    }
+
+    function syncSuggestedRate(bucket) {
+      const cfg = readLiveConfigFromInputs();
+      if (bucket === "weekday") {
+        const sug = getSuggestedHourlyRate(cfg.weekdayPct, cfg);
+        document.getElementById("calcPreviewWeekday").textContent = `Sugerido: ${formatBRL(sug)}/h`;
+        document.getElementById("cfgWeekdayHourlyValue").value = sug.toFixed(2);
+      } else if (bucket === "saturday") {
+        const sug = getSuggestedHourlyRate(cfg.saturdayPct, cfg);
+        document.getElementById("calcPreviewSaturday").textContent = `Sugerido: ${formatBRL(sug)}/h`;
+        document.getElementById("cfgSaturdayHourlyValue").value = sug.toFixed(2);
+      } else if (bucket === "sunday_holiday") {
+        const sug = getSuggestedHourlyRate(cfg.sundayHolidayPct, cfg);
+        document.getElementById("calcPreviewSundayHoliday").textContent = `Sugerido: ${formatBRL(sug)}/h`;
+        document.getElementById("cfgSundayHolidayHourlyValue").value = sug.toFixed(2);
+      }
+    }
+
+    function applyAllSuggestedRates() {
+      syncSuggestedRate("weekday");
+      syncSuggestedRate("saturday");
+      syncSuggestedRate("sunday_holiday");
+      renderAll();
+      showToast("Valores R$/h preenchidos pelos percentuais (ajuste livremente).", "success");
+    }
+
+    function calcWorkedMinutes(rec) {
+      const e = hhmmToMinutes(rec.entry);
+      const ls = hhmmToMinutes(rec.lunchStart);
+      const le = hhmmToMinutes(rec.lunchEnd);
+      const ex = hhmmToMinutes(rec.exit);
+
+      let mins = 0;
+      if (e !== null && ex !== null) {
+        let span = ex - e;
+        if (span < 0) span += 1440;
+        mins = span;
+        if (ls !== null && le !== null) {
+          let lunch = le - ls;
+          if (lunch < 0) lunch += 1440;
+          if (lunch > 0 && lunch < span) mins -= lunch;
+        }
+      } else if (e !== null && ls !== null) {
+        let p1 = ls - e;
+        if (p1 < 0) p1 += 1440;
+        mins += p1;
+        if (le !== null && ex !== null) {
+          let p2 = ex - le;
+          if (p2 < 0) p2 += 1440;
+          mins += p2;
+        }
+      } else if (le !== null && ex !== null) {
+        let p2 = ex - le;
+        if (p2 < 0) p2 += 1440;
+        mins += p2;
+      }
+      return Math.max(0, mins);
+    }
+
+    function evaluateDayRecord(rec, activeCfg = null) {
+      const cfg = activeCfg || readLiveConfigFromInputs();
+      const workedMins = calcWorkedMinutes(rec);
+      const dayType = normalizeLegacyDayType(rec.dayType);
+      const defaultMetaMins = hhmmToMinutes(cfg.dailyHours) ?? 504;
+      let expectedMins = hhmmToMinutes(rec.expected) ?? defaultMetaMins;
+
+      if (dayType === "compensado") {
+        expectedMins = 0;
+      }
+
+      const nightMins = hhmmToMinutes(rec.nightHours) || 0;
+      const nightHours = nightMins / 60;
+      const workedHours = workedMins / 60;
+      const expectedHours = expectedMins / 60;
+
+      let weekdayHeHours = 0;
+      let saturdayHeHours = 0;
+      let sundayHolidayHeHours = 0;
+      let faltaInjustHours = 0;
+
+      if (dayType === "falta_justificada") {
+        faltaInjustHours = 0;
+      } else if (dayType === "falta_injustificada") {
+        const missing = Math.max(0, expectedHours - workedHours);
+        faltaInjustHours = missing > 0 ? missing : expectedHours;
+      } else if (dayType === "saturday") {
+        if (workedHours > expectedHours) {
+          saturdayHeHours = workedHours - expectedHours;
+        } else if (workedHours > 0 && expectedHours === 0) {
+          saturdayHeHours = workedHours;
+        } else if (workedHours < expectedHours && (rec.entry || rec.exit)) {
+          faltaInjustHours = expectedHours - workedHours;
+        }
+      } else if (dayType === "sunday_holiday") {
+        if (workedHours > expectedHours) {
+          sundayHolidayHeHours = workedHours - expectedHours;
+        } else if (workedHours > 0 && expectedHours === 0) {
+          sundayHolidayHeHours = workedHours;
+        } else if (workedHours < expectedHours && (rec.entry || rec.exit)) {
+          faltaInjustHours = expectedHours - workedHours;
+        }
+      } else {
+        const diffHours = workedHours - expectedHours;
+        if (diffHours > 0) {
+          weekdayHeHours = diffHours;
+        } else if (diffHours < 0 && (rec.entry || rec.exit)) {
+          faltaInjustHours = Math.abs(diffHours);
+        }
+      }
+
+      const totalHeHours = weekdayHeHours + saturdayHeHours + sundayHolidayHeHours;
+      const balanceHours = totalHeHours - faltaInjustHours;
+
+      const extraMoney =
+        weekdayHeHours * (Number(cfg.weekdayHourlyValue) || 0) +
+        saturdayHeHours * (Number(cfg.saturdayHourlyValue) || 0) +
+        sundayHolidayHeHours * (Number(cfg.sundayHolidayHourlyValue) || 0);
+
+      return {
+        workedMins,
+        workedHours,
+        expectedMins,
+        expectedHours,
+        nightHours,
+        weekdayHeHours,
+        saturdayHeHours,
+        sundayHolidayHeHours,
+        totalHeHours,
+        faltaInjustHours,
+        balanceHours,
+        extraMoney
+      };
+    }
+
+    function calculateINSS(baseContrib) {
+      const salary = Math.max(0, Number(baseContrib) || 0);
+      const brackets = [
+        [1412.00, 0.075],
+        [2666.68, 0.09],
+        [4000.03, 0.12],
+        [7786.02, 0.14]
+      ];
+      let tax = 0;
+      let prev = 0;
+      for (const [limit, rate] of brackets) {
+        if (salary <= prev) break;
+        const chunk = Math.max(0, Math.min(salary, limit) - prev);
+        tax += chunk * rate;
+        prev = limit;
+        if (salary <= limit) break;
+      }
+      return Number(tax.toFixed(2));
+    }
+
+    function calculateIRRF(grossTaxable, inssVal, cfg) {
+      const gross = Math.max(0, Number(grossTaxable) || 0);
+      const depDeduction = (Number(cfg.dependents) || 0) * 189.59;
+      const alimony = Number(cfg.alimony) || 0;
+      const legalDed = inssVal + depDeduction + alimony;
+      const simplified = Number(cfg.simplifiedDiscount) || 564.80;
+      const chosenDeduction = Math.max(legalDed, simplified);
+      const baseIR = Math.max(0, gross - chosenDeduction);
+
+      const brackets = [
+        [2259.20, 0.0, 0.0],
+        [2826.65, 0.075, 169.44],
+        [3751.05, 0.15, 381.44],
+        [4664.68, 0.225, 662.77],
+        [Infinity, 0.275, 896.00]
+      ];
+
+      let irrf = 0;
+      for (const [limit, rate, parcel] of brackets) {
+        if (baseIR <= limit) {
+          irrf = Math.max(0, baseIR * rate - parcel);
+          break;
+        }
+      }
+
+      return {
+        irrf: Number(irrf.toFixed(2)),
+        mode: legalDed >= simplified ? "Deduções Legais" : "Desconto Simplificado"
+      };
+    }
+
+    function calculateMonthlySummary() {
+      const cfg = readLiveConfigFromInputs();
+      const monthRecs = records.filter(r => (r.date || "").startsWith(currentMonth));
+
+      let totalWorkedHours = 0;
+      let weekdayHeHours = 0;
+      let saturdayHeHours = 0;
+      let sundayHolidayHeHours = 0;
+      let totalNightHours = 0;
+      let totalFaltaInjustHours = 0;
+      let totalBalanceHours = 0;
+
+      for (const r of monthRecs) {
+        const ev = evaluateDayRecord(r, cfg);
+        totalWorkedHours += ev.workedHours;
+        weekdayHeHours += ev.weekdayHeHours;
+        saturdayHeHours += ev.saturdayHeHours;
+        sundayHolidayHeHours += ev.sundayHolidayHeHours;
+        totalNightHours += ev.nightHours;
+        totalFaltaInjustHours += ev.faltaInjustHours;
+        totalBalanceHours += ev.balanceHours;
+      }
+
+      const divisor = Math.max(1, Number(cfg.monthlyDivisor) || 210);
+      const baseSalary = Number(cfg.baseSalary) || 0;
+      const hourlyRate = baseSalary / divisor;
+
+      const weekdayHeValue = weekdayHeHours * (Number(cfg.weekdayHourlyValue) || 0);
+      const saturdayHeValue = saturdayHeHours * (Number(cfg.saturdayHourlyValue) || 0);
+      const sundayHolidayHeValue = sundayHolidayHeHours * (Number(cfg.sundayHolidayHourlyValue) || 0);
+      const totalHeValue = weekdayHeValue + saturdayHeValue + sundayHolidayHeValue;
+      const totalHeHours = weekdayHeHours + saturdayHeHours + sundayHolidayHeHours;
+
+      const nightValue = totalNightHours * hourlyRate * ((Number(cfg.nightShiftPct) || 0) / 100);
+
+      const workDays = Math.max(1, Number(cfg.workDaysMonth) || 22);
+      const sundaysHolidays = Math.max(0, Number(cfg.sundaysHolidays) || 0);
+      const dsrFactor = sundaysHolidays / workDays;
+
+      const dsrHE = totalHeValue * dsrFactor;
+      const dsrNight = nightValue * dsrFactor;
+      const dsrTotal = dsrHE + dsrNight;
+      const overtimeAccumulatedValue = totalHeValue + dsrHE;
+
+      const dangerValue = baseSalary * ((Number(cfg.dangerPct) || 0) / 100);
+      const unhealthyValue = Number(cfg.unhealthyAmount) || 0;
+      const otherEarnings = Number(cfg.otherEarnings) || 0;
+
+      const grossSalary =
+        baseSalary +
+        totalHeValue +
+        nightValue +
+        dsrTotal +
+        dangerValue +
+        unhealthyValue +
+        otherEarnings;
+
+      const faltaDiscount = totalFaltaInjustHours * hourlyRate;
+      const taxableBase = Math.max(0, grossSalary - faltaDiscount);
+
+      const inssValue = calculateINSS(taxableBase);
+      const irrfInfo = calculateIRRF(taxableBase, inssValue, cfg);
+      const legalDeductionsTotal = inssValue + irrfInfo.irrf + faltaDiscount;
+      const netLegalSalary = Math.max(0, grossSalary - legalDeductionsTotal);
+
+      const vtSpend = Math.max(0, Number(cfg.vtSpend) || 0);
+      const vtCap = baseSalary * 0.06;
+      const vtDiscount = vtSpend > 0 ? Math.min(vtSpend, vtCap) : 0;
+
+      const vrVaAmount = Math.max(0, Number(cfg.vrVa) || 0);
+      const vrVaDiscount = Math.max(0, Number(cfg.vrVaDiscount) || 0);
+      const vrVaInSalaryAddition = cfg.vrVaInSalary ? vrVaAmount : 0;
+
+      const healthPlan = Math.max(0, Number(cfg.healthPlan) || 0);
+      const alimony = Math.max(0, Number(cfg.alimony) || 0);
+      const otherDeductions = Math.max(0, Number(cfg.otherDeductions) || 0);
+
+      const totalDeductions =
+        inssValue +
+        irrfInfo.irrf +
+        vtDiscount +
+        vrVaDiscount +
+        healthPlan +
+        alimony +
+        faltaDiscount +
+        otherDeductions;
+
+      const netPlusHE = (grossSalary + vrVaInSalaryAddition) - totalDeductions;
+      const netWithoutHE = netPlusHE - overtimeAccumulatedValue;
+      const fgtsEstimated = taxableBase * 0.08;
+
+      return {
+        cfg,
+        monthRecordsCount: monthRecs.length,
+        totalWorkedHours,
+        weekdayHeHours,
+        saturdayHeHours,
+        sundayHolidayHeHours,
+        totalHeHours,
+        totalNightHours,
+        totalFaltaInjustHours,
+        totalBalanceHours,
+        divisor,
+        baseSalary,
+        hourlyRate,
+        weekdayHeValue,
+        saturdayHeValue,
+        sundayHolidayHeValue,
+        totalHeValue,
+        nightValue,
+        dsrHE,
+        dsrNight,
+        dsrTotal,
+        overtimeAccumulatedValue,
+        dangerValue,
+        unhealthyValue,
+        otherEarnings,
+        grossSalary,
+        faltaDiscount,
+        inssValue,
+        irrfInfo,
+        legalDeductionsTotal,
+        netLegalSalary,
+        vtSpend,
+        vtCap,
+        vtDiscount,
+        vrVaAmount,
+        vrVaDiscount,
+        vrVaInSalaryAddition,
+        healthPlan,
+        alimony,
+        otherDeductions,
+        totalDeductions,
+        netWithoutHE,
+        netPlusHE,
+        fgtsEstimated
+      };
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString("pt-BR");
+      const hhmm = getCurrentHHMM();
+      const weekly = document.getElementById("cfgWeeklyHours")?.value || config.weeklyHours || 42;
+      document.getElementById("headerClock").textContent = `${timeStr} • ${weekly}h/sem`;
+
+      const clockBadge = document.getElementById("liveClockBadge");
+      if (clockBadge) clockBadge.textContent = hhmm;
+
+      ["btnSlotEntry", "btnSlotLunchStart", "btnSlotLunchEnd", "btnSlotExit"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = hhmm;
+      });
+
+      const dateVal = document.getElementById("dateInput")?.value || getTodayISO();
+      const todayLabel = document.getElementById("todayDateLabel");
+      if (todayLabel) {
+        todayLabel.textContent = dateVal === getTodayISO() ? `Hoje (${dateVal})` : dateVal;
+      }
+    }
+
+    function onMonthChange() {
+      const val = document.getElementById("globalMonthFilter").value;
+      if (!val) return;
+      currentMonth = val;
+      const dateInput = document.getElementById("dateInput");
+      if (dateInput && !dateInput.value.startsWith(currentMonth)) {
+        const today = getTodayISO();
+        dateInput.value = today.startsWith(currentMonth) ? today : `${currentMonth}-01`;
+        loadExistingDate();
+      }
+      renderAll();
+    }
+
+    function setTodayDate() {
+      const today = getTodayISO();
+      currentMonth = today.slice(0, 7);
+      document.getElementById("globalMonthFilter").value = currentMonth;
+      document.getElementById("dateInput").value = today;
+      loadExistingDate();
+      showToast(`Data automática definida para hoje (${today}).`);
+    }
+
+    function ensureAutoDateAndTime() {
+      const today = getTodayISO();
+      const dateInput = document.getElementById("dateInput");
+      if (!dateInput.value) {
+        dateInput.value = today;
+      }
+      const ym = dateInput.value.slice(0, 7);
+      if (ym && ym !== currentMonth) {
+        currentMonth = ym;
+        document.getElementById("globalMonthFilter").value = ym;
+      }
+      const entryEl = document.getElementById("entryInput");
+      if (entryEl && !entryEl.value) {
+        entryEl.value = getCurrentHHMM();
+      }
+    }
+
+    function fillAndSaveSlot(inputId, slotLabel) {
+      const hhmm = getCurrentHHMM();
+      ensureAutoDateAndTime();
+      const inputEl = document.getElementById(inputId);
+      inputEl.value = hhmm;
+      if (inputId === "lunchStartInput") {
+        const leInput = document.getElementById("lunchEndInput");
+        const mins = hhmmToMinutes(hhmm);
+        if (mins !== null && !leInput.value) {
+          leInput.value = minutesToHHMM(mins + 60);
+        }
+      }
+      updateLivePreview();
+      saveRecord(null, `${slotLabel} registrada às ${hhmm}`);
+    }
+
+    function quickCheckInSlot(inputId, slotLabel) {
+      fillAndSaveSlot(inputId, slotLabel);
+    }
+
+    function onLunchStartInput() {
+      const ls = document.getElementById("lunchStartInput").value;
+      const leInput = document.getElementById("lunchEndInput");
+      const mins = hhmmToMinutes(ls);
+      if (mins !== null && !leInput.value) {
+        leInput.value = minutesToHHMM(mins + 60);
+      }
+      updateLivePreview();
+    }
+
+    function onDateInputChange() {
+      const dateVal = document.getElementById("dateInput").value;
+      const found = records.find(r => r.date === dateVal);
+      loadExistingDate();
+      if (!found && dateVal) {
+        const autoType = detectDayTypeFromDate(dateVal);
+        document.getElementById("dayTypeInput").value = autoType;
+        document.getElementById("dayNoteInput").value = getDefaultNoteForDayType(autoType);
+        updateLivePreview();
+      }
+    }
+
+    function onDayTypeChange() {
+      const dayType = document.getElementById("dayTypeInput").value;
+      const expInput = document.getElementById("dayExpectedInput");
+      const noteInput = document.getElementById("dayNoteInput");
+      const activeDaily = document.getElementById("cfgDailyHours")?.value || config.dailyHours || "08:24";
+
+      if (dayType === "compensado") {
+        expInput.value = "00:00";
+      } else if (!expInput.value || expInput.value === "00:00") {
+        expInput.value = activeDaily;
+      }
+
+      if (!noteInput.value.trim()) {
+        noteInput.value = getDefaultNoteForDayType(dayType);
+      }
+      updateLivePreview();
+    }
+
+    function resetFormToDefaults() {
+      const today = getTodayISO();
+      document.getElementById("dateInput").value = today;
+      currentMonth = today.slice(0, 7);
+      document.getElementById("globalMonthFilter").value = currentMonth;
+      const nowHHMM = getCurrentHHMM();
+      const activeDaily = document.getElementById("cfgDailyHours")?.value || config.dailyHours || "08:24";
+      const dt = detectDayTypeFromDate(today);
+
+      document.getElementById("dayTypeInput").value = dt;
+      document.getElementById("entryInput").value = nowHHMM;
+      document.getElementById("lunchStartInput").value = "";
+      document.getElementById("lunchEndInput").value = "";
+      document.getElementById("exitInput").value = "";
+      document.getElementById("dayExpectedInput").value = activeDaily;
+      document.getElementById("dayNightHoursInput").value = "00:00";
+      document.getElementById("dayNoteInput").value = getDefaultNoteForDayType(dt);
+
+      updateLivePreview();
+      renderAll();
+      showToast(`Data (${today}) e horário (${nowHHMM}) atualizados.`);
+    }
+
+    function loadExistingDate() {
+      const dateVal = document.getElementById("dateInput").value || getTodayISO();
+      document.getElementById("dateInput").value = dateVal;
+      const ym = dateVal.slice(0, 7);
+      if (ym !== currentMonth) {
+        currentMonth = ym;
+        document.getElementById("globalMonthFilter").value = ym;
+      }
+
+      const found = records.find(r => r.date === dateVal);
+      const nowHHMM = getCurrentHHMM();
+      const activeDaily = document.getElementById("cfgDailyHours")?.value || config.dailyHours || "08:24";
+
+      if (found) {
+        const dt = normalizeLegacyDayType(found.dayType);
+        document.getElementById("dayTypeInput").value = dt;
+        document.getElementById("entryInput").value = found.entry || nowHHMM;
+        document.getElementById("lunchStartInput").value = found.lunchStart || "";
+        document.getElementById("lunchEndInput").value = found.lunchEnd || "";
+        document.getElementById("exitInput").value = found.exit || "";
+        document.getElementById("dayExpectedInput").value = found.expected || activeDaily;
+        document.getElementById("dayNightHoursInput").value = found.nightHours || "00:00";
+        document.getElementById("dayNoteInput").value = found.note || getDefaultNoteForDayType(dt);
+      } else {
+        const dt = detectDayTypeFromDate(dateVal);
+        document.getElementById("dayTypeInput").value = dt;
+        document.getElementById("entryInput").value = nowHHMM;
+        document.getElementById("lunchStartInput").value = "";
+        document.getElementById("lunchEndInput").value = "";
+        document.getElementById("exitInput").value = "";
+        document.getElementById("dayExpectedInput").value = activeDaily;
+        document.getElementById("dayNightHoursInput").value = "00:00";
+        document.getElementById("dayNoteInput").value = getDefaultNoteForDayType(dt);
+      }
+
+      updateQuickStatusLabel();
+      updateLivePreview();
+      renderAll();
+    }
+
+    function getFormRecord() {
+      const activeDaily = document.getElementById("cfgDailyHours")?.value || config.dailyHours || "08:24";
+      return {
+        date: document.getElementById("dateInput").value || getTodayISO(),
+        dayType: document.getElementById("dayTypeInput").value,
+        entry: document.getElementById("entryInput").value,
+        lunchStart: document.getElementById("lunchStartInput").value,
+        lunchEnd: document.getElementById("lunchEndInput").value,
+        exit: document.getElementById("exitInput").value,
+        expected: document.getElementById("dayExpectedInput").value || activeDaily,
+        nightHours: document.getElementById("dayNightHoursInput").value || "00:00",
+        note: document.getElementById("dayNoteInput").value.trim()
+      };
+    }
+
+    function updateQuickStatusLabel() {
+      const entry = document.getElementById("entryInput").value;
+      const ls = document.getElementById("lunchStartInput").value;
+      const le = document.getElementById("lunchEndInput").value;
+      const exit = document.getElementById("exitInput").value;
+
+      const filledCount = [entry, ls, le, exit].filter(Boolean).length;
+      let statusText = "Check-in Automático Pronto";
+      if (filledCount === 1) statusText = `Entrada: ${entry || "--:--"} • Próxima: Entrada Almoço`;
+      else if (filledCount === 2) statusText = `Almoço iniciado: ${ls || "--:--"} • Próxima: Retorno Almoço`;
+      else if (filledCount === 3) statusText = `Retorno: ${le || "--:--"} • Próxima: Saída`;
+      else if (filledCount === 4) statusText = `Dia completo (${entry} às ${exit}) • Edite livremente`;
+
+      document.getElementById("quickStatusText").textContent = statusText;
+    }
+
+    function updateLivePreview() {
+      const rec = getFormRecord();
+      const ev = evaluateDayRecord(rec);
+      document.getElementById("previewWorked").textContent = minutesToHHMM(ev.workedMins);
+
+      const balEl = document.getElementById("previewBalance");
+      balEl.textContent = decimalHoursToHHMM(ev.balanceHours, true);
+      balEl.className = "font-extrabold text-sm " +
+        (ev.balanceHours > 0 ? "text-emerald-700" : ev.balanceHours < 0 ? "text-rose-600" : "text-slate-700");
+
+      document.getElementById("previewExtraMoney").textContent = formatBRL(ev.extraMoney);
+      updateQuickStatusLabel();
+    }
+
+    function saveRecord(event, customMsg = null) {
+      if (event) event.preventDefault();
+      ensureAutoDateAndTime();
+      const rec = getFormRecord();
+      if (!rec.date) {
+        showToast("Informe uma data válida.", "error");
+        return;
+      }
+
+      const idx = records.findIndex(r => r.date === rec.date);
+      if (idx >= 0) {
+        records[idx] = rec;
+      } else {
+        records.push(rec);
+      }
+      records.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+      saveRecordsData();
+
+      currentMonth = rec.date.slice(0, 7);
+      document.getElementById("globalMonthFilter").value = currentMonth;
+
+      renderAll();
+      showToast(customMsg || `Ponto de ${rec.date} salvo!`, "success");
+    }
+
+    function editRecord(dateStr) {
+      document.getElementById("dateInput").value = dateStr;
+      loadExistingDate();
+      switchTab("ponto");
+      window.scrollTo({ top: 120, behavior: "smooth" });
+      showToast(`Editando ${dateStr} — altere os campos e salve.`);
+    }
+
+    function deleteRecord(dateStr) {
+      openConfirmModal(
+        "Excluir registro",
+        `Deseja remover o apontamento do dia ${dateStr}?`,
+        () => {
+          records = records.filter(r => r.date !== dateStr);
+          saveRecordsData();
+          if (document.getElementById("dateInput").value === dateStr) {
+            loadExistingDate();
+          }
+          renderAll();
+          showToast("Registro excluído.", "success");
+        }
+      );
+    }
+
+    function confirmClearMonth() {
+      openConfirmModal(
+        "Limpar registros do mês",
+        `Apagar todos os apontamentos de ponto da competência ${currentMonth}?`,
+        () => {
+          records = records.filter(r => !(r.date || "").startsWith(currentMonth));
+          saveRecordsData();
+          loadExistingDate();
+          renderAll();
+          showToast(`Registros de ${currentMonth} removidos.`, "success");
+        }
+      );
+    }
+
+    function renderHomeSummary(sum) {
+      document.getElementById("topGrossTotal").textContent = formatBRL(sum.grossSalary);
+      document.getElementById("topGrossSub").textContent =
+        `Base ${formatBRL(sum.baseSalary)} + HE/DSR ${formatBRL(sum.overtimeAccumulatedValue)}`;
+
+      document.getElementById("topNetLegalTotal").textContent = formatBRL(sum.netLegalSalary);
+      document.getElementById("topNetLegalSub").textContent =
+        `Desc. legais: ${formatBRL(sum.legalDeductionsTotal)} (INSS + IRRF)`;
+
+      document.getElementById("topOvertimeTotal").textContent = formatBRL(sum.overtimeAccumulatedValue);
+      document.getElementById("topOvertimeHoursSub").textContent =
+        `${decimalHoursToHHMM(sum.totalHeHours, true)}h HE (+ DSR ${formatBRL(sum.dsrHE)})`;
+
+      document.getElementById("topNetPlusHeTotal").textContent = formatBRL(sum.netPlusHE);
+      document.getElementById("topNetPlusHeSub").textContent =
+        `Total desc.: -${formatBRL(sum.totalDeductions)} • Saldo: ${decimalHoursToHHMM(sum.totalBalanceHours, true)}`;
+
+      document.getElementById("topHeWeekday").textContent =
+        `${decimalHoursToHHMM(sum.weekdayHeHours)} • ${formatBRL(sum.weekdayHeValue)}`;
+      document.getElementById("topHeSaturday").textContent =
+        `${decimalHoursToHHMM(sum.saturdayHeHours)} • ${formatBRL(sum.saturdayHeValue)}`;
+      document.getElementById("topHeSundayHoliday").textContent =
+        `${decimalHoursToHHMM(sum.sundayHolidayHeHours)} • ${formatBRL(sum.sundayHolidayHeValue)}`;
+
+      const pWk = document.getElementById("calcPreviewWeekday");
+      const pSat = document.getElementById("calcPreviewSaturday");
+      const pSun = document.getElementById("calcPreviewSundayHoliday");
+      if (pWk) pWk.textContent = `Sugerido: ${formatBRL(getSuggestedHourlyRate(sum.cfg.weekdayPct, sum.cfg))}/h`;
+      if (pSat) pSat.textContent = `Sugerido: ${formatBRL(getSuggestedHourlyRate(sum.cfg.saturdayPct, sum.cfg))}/h`;
+      if (pSun) pSun.textContent = `Sugerido: ${formatBRL(getSuggestedHourlyRate(sum.cfg.sundayHolidayPct, sum.cfg))}/h`;
+    }
+
+    function renderRecordsList() {
+      const monthRecs = records.filter(r => (r.date || "").startsWith(currentMonth));
+      document.getElementById("pontoListSummary").textContent =
+        `${monthRecs.length} dia(s) lançado(s) em ${currentMonth}`;
+
+      const listEl = document.getElementById("recordsCardList");
+      if (!monthRecs.length) {
+        listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-4">Nenhum registro neste mês. Use os botões de Check-in acima ou salve o formulário.</p>`;
+        return;
+      }
+
+      const activeCfg = readLiveConfigFromInputs();
+
+      listEl.innerHTML = monthRecs.map(r => {
+        const ev = evaluateDayRecord(r, activeCfg);
+        const marks = [r.entry || "--:--", r.lunchStart || "--:--", r.lunchEnd || "--:--", r.exit || "--:--"].join(" • ");
+        const balColor = ev.balanceHours > 0 ? "text-emerald-700 bg-emerald-50 border-emerald-200" :
+          ev.balanceHours < 0 ? "text-rose-700 bg-rose-50 border-rose-200" :
+          "text-slate-700 bg-slate-100 border-slate-200";
+
+        const badgeMap = {
+          weekday: activeCfg.weekdayNote || "Segunda a Sexta",
+          saturday: activeCfg.saturdayNote || "Sábado",
+          sunday_holiday: activeCfg.sundayHolidayNote || "Domingos e Feriados",
+          compensado: "Compensado",
+          falta_justificada: "Abonado",
+          falta_injustificada: "Falta Inj."
+        };
+
+        return `
+          <div class="border border-slate-200 rounded-xl p-3 bg-slate-50/60 flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-bold text-xs text-slate-900">${r.date}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">${badgeMap[normalizeLegacyDayType(r.dayType)] || "Segunda a Sexta"}</span>
+              </div>
+              <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-lg border ${balColor} shrink-0">
+                Saldo ${decimalHoursToHHMM(ev.balanceHours, true)}
+              </span>
+            </div>
+            <div class="text-xs font-mono text-slate-700">${marks}</div>
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 text-[11px] text-slate-500 pt-1 border-t border-slate-200/70">
+              <span>Trab: <strong>${minutesToHHMM(ev.workedMins)}</strong> / Meta: <strong>${minutesToHHMM(ev.expectedMins)}</strong>${r.note ? " • " + escapeHtml(r.note) : ""}</span>
+              <div class="flex gap-3">
+                <button onclick="editRecord('${r.date}')" class="text-blue-600 font-bold hover:underline">Editar</button>
+                <button onclick="deleteRecord('${r.date}')" class="text-rose-600 font-bold hover:underline">Excluir</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderHolerite() {
+      const s = calculateMonthlySummary();
+      document.getElementById("holeriteMonthTitle").textContent = `Referência: ${currentMonth}`;
+      document.getElementById("holeriteJourneyInfo").textContent = `${s.cfg.weeklyHours}h/sem • Div. ${s.divisor}h`;
+      document.getElementById("holeriteHourlyRateInfo").textContent = `Hora Normal: ${formatBRL(s.hourlyRate)}`;
+      document.getElementById("printWorkerInfo").textContent =
+        `Jornada: ${s.cfg.weeklyHours}h semanais (${s.divisor}h/mês) • Competência ${currentMonth} • De Florencio no github`;
+      document.getElementById("printGeneratedAt").textContent =
+        `Gerado em ${new Date().toLocaleString("pt-BR")}`;
+
+      const earnings = [
+        { label: "Salário Base", val: s.baseSalary },
+        { label: `HE ${s.cfg.weekdayNote} (${decimalHoursToHHMM(s.weekdayHeHours)} • ${s.cfg.weekdayPct}% • ${formatBRL(s.cfg.weekdayHourlyValue)}/h)`, val: s.weekdayHeValue },
+        { label: `HE ${s.cfg.saturdayNote} (${decimalHoursToHHMM(s.saturdayHeHours)} • ${s.cfg.saturdayPct}% • ${formatBRL(s.cfg.saturdayHourlyValue)}/h)`, val: s.saturdayHeValue },
+        { label: `HE ${s.cfg.sundayHolidayNote} (${decimalHoursToHHMM(s.sundayHolidayHeHours)} • ${s.cfg.sundayHolidayPct}% • ${formatBRL(s.cfg.sundayHolidayHourlyValue)}/h)`, val: s.sundayHolidayHeValue },
+        { label: `Adicional Noturno ${s.cfg.nightShiftPct}% (${decimalHoursToHHMM(s.totalNightHours)})`, val: s.nightValue },
+        { label: "DSR s/ Horas Extras e Adicional Noturno", val: s.dsrTotal },
+        { label: `Periculosidade (${s.cfg.dangerPct}%)`, val: s.dangerValue },
+        { label: "Insalubridade", val: s.unhealthyValue },
+        { label: "Outros Proventos", val: s.otherEarnings },
+        ...(s.vrVaInSalaryAddition > 0 ? [{ label: "VR / VA no Líquido", val: s.vrVaInSalaryAddition }] : [])
+      ];
+
+      document.getElementById("holeriteEarningsList").innerHTML = earnings.map(item => `
+        <div class="flex justify-between items-center py-1 border-b border-slate-100 gap-2">
+          <span class="text-slate-700">${item.label}</span>
+          <strong class="font-bold text-slate-900 shrink-0">${formatBRL(item.val)}</strong>
+        </div>
+      `).join("");
+
+      const deductions = [
+        { label: "INSS Progressivo (Desconto Legal)", val: s.inssValue },
+        { label: `IRRF (${s.irrfInfo.mode} • Desconto Legal)`, val: s.irrfInfo.irrf },
+        { label: `Faltas Injustificadas (${decimalHoursToHHMM(s.totalFaltaInjustHours)} • Desconto Legal)`, val: s.faltaDiscount },
+        { label: `Vale-Transporte (Gasto ${formatBRL(s.vtSpend)} • Teto 6% ${formatBRL(s.vtCap)})`, val: s.vtDiscount },
+        { label: "Desconto VR / VA", val: s.vrVaDiscount },
+        { label: "Plano de Saúde / Odonto", val: s.healthPlan },
+        { label: "Pensão Alimentícia", val: s.alimony },
+        { label: "Outros Descontos / Taxas", val: s.otherDeductions }
+      ];
+
+      document.getElementById("holeriteDeductionsList").innerHTML = deductions.map(item => `
+        <div class="flex justify-between items-center py-1 border-b border-slate-100 gap-2">
+          <span class="text-slate-700">${item.label}</span>
+          <strong class="font-bold text-rose-700 shrink-0">${item.val > 0 ? "- " + formatBRL(item.val) : formatBRL(0)}</strong>
+        </div>
+      `).join("");
+
+      document.getElementById("holeriteGrossTotal").textContent = formatBRL(s.grossSalary);
+      document.getElementById("holeriteNetLegalTotal").textContent = formatBRL(s.netLegalSalary);
+      document.getElementById("holeriteDeductionsTotal").textContent = `- ${formatBRL(s.totalDeductions)}`;
+      document.getElementById("holeriteOvertimeAccumulated").textContent = formatBRL(s.overtimeAccumulatedValue);
+      document.getElementById("holeriteNetPlusHE").textContent = formatBRL(s.netPlusHE);
+      document.getElementById("holeriteFgtsNote").textContent =
+        `Líquido s/ HE: ${formatBRL(s.netWithoutHE)} • FGTS (8%): ${formatBRL(s.fgtsEstimated)}`;
+
+      const monthRecs = records.filter(r => (r.date || "").startsWith(currentMonth));
+      const tbody = document.getElementById("holeriteTimesheetBody");
+      if (!monthRecs.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="p-3 text-center text-slate-400">Sem apontamentos no mês.</td></tr>`;
+      } else {
+        tbody.innerHTML = monthRecs.map(r => {
+          const ev = evaluateDayRecord(r, s.cfg);
+          const marks = [r.entry || "--:--", r.lunchStart || "--:--", r.lunchEnd || "--:--", r.exit || "--:--"].join(" / ");
+          return `
+            <tr>
+              <td class="p-2 font-semibold whitespace-nowrap">${r.date}</td>
+              <td class="p-2 font-mono whitespace-nowrap">${marks}</td>
+              <td class="p-2 text-right font-bold whitespace-nowrap">${minutesToHHMM(ev.workedMins)}</td>
+              <td class="p-2 text-right whitespace-nowrap">${minutesToHHMM(ev.expectedMins)}</td>
+              <td class="p-2 text-right font-bold whitespace-nowrap">${decimalHoursToHHMM(ev.balanceHours, true)}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+    }
+
+    function loadConfigToForm() {
+      document.getElementById("cfgWeeklyHours").value = config.weeklyHours;
+      document.getElementById("cfgWorkDaysPerWeek").value = config.workDaysPerWeek;
+      document.getElementById("cfgDailyHours").value = config.dailyHours;
+      document.getElementById("cfgMonthlyDivisor").value = config.monthlyDivisor;
+      document.getElementById("cfgBaseSalary").value = config.baseSalary;
+      document.getElementById("cfgWeekdayNote").value = config.weekdayNote;
+      document.getElementById("cfgWeekdayPct").value = config.weekdayPct;
+      document.getElementById("cfgWeekdayHourlyValue").value = Number(config.weekdayHourlyValue || 0).toFixed(2);
+      document.getElementById("cfgSaturdayNote").value = config.saturdayNote;
+      document.getElementById("cfgSaturdayPct").value = config.saturdayPct;
+      document.getElementById("cfgSaturdayHourlyValue").value = Number(config.saturdayHourlyValue || 0).toFixed(2);
+      document.getElementById("cfgSundayHolidayNote").value = config.sundayHolidayNote;
+      document.getElementById("cfgSundayHolidayPct").value = config.sundayHolidayPct;
+      document.getElementById("cfgSundayHolidayHourlyValue").value = Number(config.sundayHolidayHourlyValue || 0).toFixed(2);
+      document.getElementById("cfgNightShiftPct").value = config.nightShiftPct;
+      document.getElementById("cfgDangerPct").value = config.dangerPct;
+      document.getElementById("cfgUnhealthyAmount").value = config.unhealthyAmount;
+      document.getElementById("cfgWorkDaysMonth").value = config.workDaysMonth;
+      document.getElementById("cfgSundaysHolidays").value = config.sundaysHolidays;
+      document.getElementById("cfgVtSpend").value = config.vtSpend;
+      document.getElementById("cfgHealthPlan").value = config.healthPlan;
+      document.getElementById("cfgVrVa").value = config.vrVa;
+      document.getElementById("cfgVrVaDiscount").value = config.vrVaDiscount;
+      document.getElementById("cfgVrVaInSalary").checked = Boolean(config.vrVaInSalary);
+      document.getElementById("cfgDependents").value = config.dependents;
+      document.getElementById("cfgOtherEarnings").value = config.otherEarnings;
+      document.getElementById("cfgAlimony").value = config.alimony;
+      document.getElementById("cfgOtherDeductions").value = config.otherDeductions;
+      document.getElementById("cfgSimplifiedDiscount").value = config.simplifiedDiscount;
+    }
+
+    function onWeeklyConfigInput() {
+      const weekly = Number(document.getElementById("cfgWeeklyHours").value) || 42;
+      const days = Math.max(1, Number(document.getElementById("cfgWorkDaysPerWeek").value) || 5);
+      const dailyMins = Math.round((weekly / days) * 60);
+      document.getElementById("cfgDailyHours").value = minutesToHHMM(dailyMins);
+      document.getElementById("cfgMonthlyDivisor").value = Math.round(weekly * 5);
+    }
+
+    function saveConfig() {
+      config = readLiveConfigFromInputs();
+      saveConfigData();
+      document.getElementById("dayExpectedInput").value = config.dailyHours;
+      updateLivePreview();
+      renderAll();
+      showToast("Configurações salvas!", "success");
+    }
+
+    function resetDefaultConfig() {
+      openConfirmModal(
+        "Restaurar padrão 42h",
+        "Deseja restaurar a jornada padrão de 42h semanais (divisor 210h) e parâmetros iniciais?",
+        () => {
+          config = { ...DEFAULT_CONFIG };
+          saveConfigData();
+          loadConfigToForm();
+          document.getElementById("dayExpectedInput").value = config.dailyHours;
+          updateLivePreview();
+          renderAll();
+          showToast("Padrão de 42h semanais restaurado.", "success");
+        }
+      );
+    }
+
+    function exportCSV() {
+      const s = calculateMonthlySummary();
+      const monthRecs = records.filter(r => (r.date || "").startsWith(currentMonth));
+      const rows = [
+        ["Aplicativo", "Meu Salário Líquido", "Autor", "De Florencio no github"].join(";"),
+        ["Competencia", currentMonth, "Jornada Semanal", `${s.cfg.weeklyHours}h`, "Divisor", `${s.divisor}h`].join(";"),
+        [],
+        ["Data", "Faixa/Tipo", "Entrada", "Entrada Almoco", "Retorno Almoco", "Saida", "Trabalhado", "Meta", "Saldo", "Observacao"].join(";"),
+        ...monthRecs.map(r => {
+          const ev = evaluateDayRecord(r, s.cfg);
+          return [
+            r.date,
+            normalizeLegacyDayType(r.dayType),
+            r.entry || "",
+            r.lunchStart || "",
+            r.lunchEnd || "",
+            r.exit || "",
+            minutesToHHMM(ev.workedMins),
+            minutesToHHMM(ev.expectedMins),
+            decimalHoursToHHMM(ev.balanceHours, true),
+            `"${(r.note || "").replace(/"/g, '""')}"`
+          ].join(";");
+        }),
+        [],
+        ["Resumo Folha", "Valor (R$)"].join(";"),
+        ["Salario Base", s.baseSalary.toFixed(2).replace(".", ",")].join(";"),
+        [`HE ${s.cfg.weekdayNote} (${s.cfg.weekdayPct}% • R$ ${s.cfg.weekdayHourlyValue}/h)`, s.weekdayHeValue.toFixed(2).replace(".", ",")].join(";"),
+        [`HE ${s.cfg.saturdayNote} (${s.cfg.saturdayPct}% • R$ ${s.cfg.saturdayHourlyValue}/h)`, s.saturdayHeValue.toFixed(2).replace(".", ",")].join(";"),
+        [`HE ${s.cfg.sundayHolidayNote} (${s.cfg.sundayHolidayPct}% • R$ ${s.cfg.sundayHolidayHourlyValue}/h)`, s.sundayHolidayHeValue.toFixed(2).replace(".", ",")].join(";"),
+        ["Adicional Noturno", s.nightValue.toFixed(2).replace(".", ",")].join(";"),
+        ["DSR", s.dsrTotal.toFixed(2).replace(".", ",")].join(";"),
+        ["Salario Bruto", s.grossSalary.toFixed(2).replace(".", ",")].join(";"),
+        ["INSS", s.inssValue.toFixed(2).replace(".", ",")].join(";"),
+        ["IRRF", s.irrfInfo.irrf.toFixed(2).replace(".", ",")].join(";"),
+        ["Salario Liquido (Desc. Legais)", s.netLegalSalary.toFixed(2).replace(".", ",")].join(";"),
+        ["Vale-Transporte", s.vtDiscount.toFixed(2).replace(".", ",")].join(";"),
+        ["Total Descontos e Taxas", s.totalDeductions.toFixed(2).replace(".", ",")].join(";"),
+        ["Total Acumulado Horas Extras (+ DSR)", s.overtimeAccumulatedValue.toFixed(2).replace(".", ",")].join(";"),
+        ["Liquido + HE (Desc. Impostos e Taxas)", s.netPlusHE.toFixed(2).replace(".", ",")].join(";")
+      ];
+
+      const blob = new Blob(["﻿" + rows.join("
+")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `meu-salario-liquido-${currentMonth}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Planilha CSV exportada!", "success");
+    }
+
+    function exportPDF() {
+      renderHolerite();
+      window.print();
+    }
+
+    function exportBackupJSON() {
+      const payload = {
+        app: "Meu Salário Líquido",
+        author: "De Florencio no github",
+        github: "https://github.com/devflorencio",
+        exportedAt: new Date().toISOString(),
+        config: readLiveConfigFromInputs(),
+        records
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `backup-meu-salario-liquido-${currentMonth}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Backup JSON exportado!", "success");
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (data.config) {
+            config = { ...DEFAULT_CONFIG, ...data.config };
+            saveConfigData();
+          }
+          if (Array.isArray(data.records)) {
+            records = data.records.map(r => ({ ...r, dayType: normalizeLegacyDayType(r.dayType) }));
+            saveRecordsData();
+          }
+          loadConfigToForm();
+          loadExistingDate();
+          renderAll();
+          showToast("Backup restaurado com sucesso!", "success");
+        } catch {
+          showToast("Arquivo JSON inválido.", "error");
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = "";
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderAll() {
+      const sum = calculateMonthlySummary();
+      renderHomeSummary(sum);
+      renderRecordsList();
+      renderHolerite();
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      const today = getTodayISO();
+      currentMonth = today.slice(0, 7);
+      document.getElementById("globalMonthFilter").value = currentMonth;
+      document.getElementById("dateInput").value = today;
+      loadConfigToForm();
+      loadExistingDate();
+      ensureAutoDateAndTime();
+      updateClock();
+      setInterval(updateClock, 1000);
+      renderAll();
+    });
+  </script>
+</body>
+</html>
